@@ -1,61 +1,23 @@
-# Farm Ledger
+# Farmer Ledger Android wrapper
 
-A mobile-friendly farm worker ledger built as a single self-contained HTML application.
+This project packages the supplied `farm-ledger-phone.html` as an offline Android WebView app.
 
-## Overview
+## Included behavior
+- Local HTML app and localStorage data stay on the device.
+- Backup/export uses Android's Save File picker.
+- Restore uses the Android file picker.
+- Mail, SMS, telephone, and WhatsApp links are handed to Android apps.
 
-Farm Ledger helps farm owners record worker attendance, wages, advances, payments, and Tiffin expenses. It is designed for quick daily use on a phone and stores data locally in the browser.
+## Build in GitHub Actions
+1. Create a private or public GitHub repository and upload the contents of this folder.
+2. Push to the `main` branch, or open Actions → **Build Farmer Ledger Android** → **Run workflow**.
+3. Download the `farm-ledger-android-build` artifact from the completed run.
+4. It contains a debug APK for device testing and a release AAB output.
 
-## Features
+## Before Play Store publication
+- The current application ID is `com.farmledger.app`. Change it in both `app/build.gradle` (`applicationId`) and the Java package/folder if you need a different unique ID. Choose carefully: the ID cannot be changed after the app is published.
+- To sign the release AAB, create an upload keystore (`keytool -genkeypair -v -keystore upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`). In GitHub repository Settings → Secrets and variables → Actions, add `ANDROID_KEYSTORE_BASE64` (the base64-encoded keystore), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. The workflow signs the release AAB when these secrets are present. Keep the keystore and passwords private; never commit them. Enable Play App Signing in Play Console.
+- Complete the Play Console store listing, privacy policy, data safety form, content rating, app access instructions, screenshots, and any required testing track before submission.
 
-- Add and manage workers
-- Record full-day, half-day, and absent attendance
-- Track daily work descriptions
-- Record Tiffin quantities and automatic costs
-- Set Tiffin prices by month or for all workers
-- Record advances and payments
-- Calculate balances for individual workers
-- View monthly reports
-- Export reports as CSV or copy them to the clipboard
-- Create, copy, download, and restore JSON backups
-- Send worker statements through WhatsApp, SMS, Gmail, or another mail app
-- Automatically suggest a backup after several days
-- Support light and dark themes
-- Install as a home-screen app from supported browsers
-
-## Using the app
-
-1. Open `farm-ledger-phone.html` directly in a web browser.
-2. In the **Workers** tab, add workers with their full-day wage and optional half-day wage.
-3. Use the **Today** tab to record attendance, work, and Tiffin entries.
-4. Open a worker's record to add advances or payments and view their complete history.
-5. Use the **Tiffin** tab to manage monthly Tiffin prices.
-6. Use the **Report** tab for monthly totals and CSV export.
-7. Use the **Backup** tab to save or restore worker data.
-
-> Data is stored in `localStorage` under `farmLedger.v1` and belongs to the current browser and device. Export a backup before clearing browser data or changing devices.
-
-## Running locally
-
-No build tools or dependencies are required.
-
-```bash
-git clone https://github.com/kishoregdk09/develop.git
-cd develop
-```
-
-Open `farm-ledger-phone.html` in a browser, or serve the repository locally:
-
-```bash
-python3 -m http.server 8080
-```
-
-Then visit `http://localhost:8080/farm-ledger-phone.html`.
-
-## Language
-
-The repository uses HTML, CSS, and JavaScript in a single standalone file.
-
-## File
-
-- [`farm-ledger-phone.html`](./farm-ledger-phone.html) — application interface and logic
+## Local build
+Install Android Studio (with Android SDK 36) and JDK 17, open this folder, then build the `app` module. Or use Gradle 8.9: `gradle assembleDebug bundleRelease`.
