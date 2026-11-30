@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Farm Ledger</title>
+<style>
+:root{--bg:#eef2e9;--card:#fff;--ink:#17201b;--mute:#5d6b62;--line:#d5ddcf;--leaf:#1f4d3a;--on-leaf:#fff;--gold:#e0a100;--owed:#b3392f;--ok:#1f7a4d;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a15;--card:#1b261f;--ink:#e8efe9;--mute:#9fb0a5;--line:#2c3a31;--leaf:#6fcf9f;--on-leaf:#0f1d15;--gold:#f0b92e;--owed:#ff8a7d;--ok:#6fcf9f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a15;--card:#1b261f;--ink:#e8efe9;--mute:#9fb0a5;--line:#2c3a31;--leaf:#6fcf9f;--on-leaf:#0f1d15;--gold:#f0b92e;--owed:#ff8a7d;--ok:#6fcf9f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Telugu",sans-serif;padding-bottom:84px}
+main{max-width:640px;margin:0 auto;padding:14px}
+h1{font-size:22px;margin:4px 0 12px;letter-spacing:-.2px}
+h2{font-size:17px;margin:18px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+input,select,button,textarea{font:inherit;color:inherit}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;min-height:44px}
+button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+button.p{background:var(--leaf);color:var(--on-leaf);border-color:var(--leaf);font-weight:600}
+a.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 14px;min-height:44px;text-decoration:none;color:inherit;text-align:center}
+a.btn.p{background:var(--leaf);color:var(--on-leaf);border-color:var(--leaf);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+button.seg{flex:1;padding:8px 4px}
+button.seg.on{background:var(--leaf);color:var(--on-leaf);border-color:var(--leaf);font-weight:600}
+button.seg.on.abs{background:var(--owed);border-color:var(--owed);color:#fff}
+button.tf.on{background:var(--gold);border-color:var(--gold);color:#241a00;font-weight:600}
+button.x{min-height:32px;padding:2px 10px;color:var(--mute)}
+.mute{color:var(--mute);font-size:14px}
+.bal{font-weight:700;font-variant-numeric:tabular-nums}
+.owed{color:var(--owed)}.ok{color:var(--ok)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:var(--bg);border-radius:10px;padding:10px}
+.stat b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.big{grid-column:1/-1;border:2px solid var(--leaf);background:var(--card)}
+.big b{font-size:26px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;border:0;background:none;font-weight:600;color:var(--mute)}
+nav button.on{color:var(--leaf);box-shadow:inset 0 -3px 0 var(--gold)}
+.entry{display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.entry:last-child{border:0}
+.amt{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.back{margin-bottom:8px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+(function(){
+var KEY="farmLedger.v1";
+var S={workers:[],days:[],money:[],email:""};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.workers)S=p}}catch(e){}
+function mig(){if(!S.tprice)S.tprice={};S.workers.forEach(function(w){if(w.half==null)w.half=w.wage/2;w.tp=w.tp||0});S.days.forEach(function(x){if(x.pay==null)x.pay=x.att*x.wage;x.tiffin=tn(x);if(x.tp==null)x.tp=0})}
+mig();
+var tab="today",open=null,date=iso(new Date()),tm=iso(new Date()).slice(0,7);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function iso(d){var m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(x<10?"0":"")+x}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function rs(n){return "₹"+Math.round(n).toLocaleString("en-IN")}
+function fd(s){var a=s.split("-");return a[2]+"/"+a[1]+"/"+a[0].slice(2)}
+function W(id){return S.workers.filter(function(w){return w.id===id})[0]}
+function tpr(id,mo){var t=S.tprice||{},ks=Object.keys(t).sort().reverse();for(var i=0;i<ks.length;i++){if(ks[i]<=mo&&t[ks[i]][id]!=null)return t[ks[i]][id]}var w=W(id);return w&&w.tp||0}
+function pay(x){return x.pay!=null?x.pay:x.att*x.wage}
+function tn(x){return x.tiffin===true?1:(+x.tiffin||0)}
+function calc(id){
+ var d=S.days.filter(function(x){return x.w===id}),m=S.money.filter(function(x){return x.w===id});
+ var w=W(id),days=0,earned=0,tiffin=0,tcost=0,adv=0,paid=0;
+ d.forEach(function(x){var n=tn(x);days+=x.att;earned+=pay(x);tiffin+=n;tcost+=n*tpr(x.w,x.date.slice(0,7))});
+ m.forEach(function(x){if(x.type==="advance")adv+=x.amt;else paid+=x.amt});
+ return{days:days,earned:earned,tiffin:tiffin,tcost:tcost,adv:adv,paid:paid,bal:earned-adv-paid-(w&&w.deduct?tcost:0)}
+}
+function balHtml(b){return b>=0?'<span class="bal owed">Owner owes '+rs(b)+'</span>':'<span class="bal ok">Worker owes '+rs(-b)+'</span>'}
+function getDay(w,dt){return S.days.filter(function(x){return x.w===w&&x.date===dt})[0]}
+function setDay(w,patch){
+ var x=getDay(w,date);
+ if(!x){x={w:w,date:date,att:0,pay:0,work:"",tiffin:0,tp:0,set:false};S.days.push(x)}
+ for(var k in patch)x[k]=patch[k];if(patch.att!==undefined){var wk=W(w);x.pay=x.set?(x.att===1?wk.wage:x.att===0.5?wk.half:0):0}
+ if(!x.set&&!tn(x)&&!x.work){S.days.splice(S.days.indexOf(x),1)}
+ save();render()
+}
+function render(){
+ var a=document.getElementById("app");
+ if(open&&W(open)){a.innerHTML=detail(W(open))}
+ else{open=null;a.innerHTML=tab==="today"?today():tab==="workers"?workers():tab==="tiffin"?tiffin():tab==="report"?report():backup()}
+ document.getElementById("nav").innerHTML=[["today","Today"],["workers","Workers"],["tiffin","Tiffin"],["report","Report"],["backup","Backup"]].map(function(t){return'<button data-tab="'+t[0]+'" class="'+(tab===t[0]&&!open?"on":"")+'">'+t[1]+'</button>'}).join("")
+}
+function today(){
+ var h='<h1>Daily entry</h1><div class="card"><label class="mute">Date</label><input type="date" id="dt" value="'+date+'"></div>'+tday()+bnr()+(S.workers.length?'<button id="allfull" style="width:100%;margin-bottom:10px">Mark unmarked workers Full day</button>':'');
+ if(!S.workers.length)return h+'<div class="card">No workers yet. Open the Workers tab and add your first worker.</div>';
+ S.workers.forEach(function(w){
+  var x=getDay(w.id,date)||{att:0,work:"",tiffin:false,set:false};
+  h+='<div class="card"><div class="row"><b class="grow">'+esc(w.name)+'</b><span class="mute">'+rs(w.wage)+' full · '+rs(w.half)+' half</span></div>'
+  +'<div class="row" style="margin:8px 0"><button class="seg '+(x.set&&x.att===1?"on":"")+'" data-att="1" data-w="'+w.id+'">Full day</button>'
+  +'<button class="seg '+(x.set&&x.att===0.5?"on":"")+'" data-att="0.5" data-w="'+w.id+'">Half day</button>'
+  +'<button class="seg '+(x.set&&x.att===0?"on abs":"")+'" data-att="0" data-w="'+w.id+'">Absent</button></div>'
+  +'<div class="row"><input class="grow work" data-w="'+w.id+'" placeholder="Work done (weeding, harvest…)" value="'+esc(x.work)+'">'
+  +'</div><div class="row" style="margin-top:8px"><span class="grow">Tiffins today: <b>'+tn(x)+'</b>'+(tpr(w.id,date.slice(0,7))?' <span class="mute">('+rs(tn(x)*tpr(w.id,date.slice(0,7)))+')</span>':'')+'</span><button data-tt="'+w.id+'" data-s="-1">−</button><button class="tf on" data-tt="'+w.id+'" data-s="1">+</button></div></div>'
+ });
+ return h
+}
+function wform(p,w){w=w||{};
+ return '<input id="'+p+'n" placeholder="Worker name" value="'+esc(w.name||"")+'" style="margin-bottom:8px">'
+ +'<div class="row"><label class="grow mute">Full-day wage ₹<input id="'+p+'f" type="number" inputmode="numeric" value="'+(w.wage||"")+'"></label><label class="grow mute">Half-day wage ₹<input id="'+p+'h" type="number" inputmode="numeric" value="'+(w.half==null?"":w.half)+'"></label></div>'
+ +'<div class="row" style="margin-top:8px"><label class="grow mute">Phone<input id="'+p+'p" type="tel" value="'+esc(w.phone||"")+'"></label></div>'
+}
+function rd(p){var g=function(k){return document.getElementById(p+k).value.trim()},f=parseFloat(g("f")),h=parseFloat(g("h"));
+ if(!g("n")||!(f>0))return null;
+ return{name:g("n"),wage:f,half:h>=0?h:f/2,phone:g("p")}}
+function workers(){
+ var tot=0;S.workers.forEach(function(w){tot+=Math.max(0,calc(w.id).bal)});var h='<h1>Workers</h1>'+(S.workers.length?'<div class="stat" style="margin-bottom:10px"><span class="mute">Total owed to all workers</span><b>'+rs(tot)+'</b></div>':'')+'<div class="card"><b>Add worker</b><div style="margin-top:8px">'+wform("n")+'</div>'
+ +'<button class="p" id="addw" style="width:100%;margin-top:8px">Add worker</button></div>';
+ if(!S.workers.length)return h+'<p class="mute">Added workers appear here with what you owe each one.</p>';
+ S.workers.forEach(function(w){var c=calc(w.id);
+  h+='<div class="card" data-open="'+w.id+'" style="cursor:pointer"><div class="row"><b class="grow">'+esc(w.name)+'</b>'+balHtml(c.bal)+'</div><div class="mute">'+c.days+' days worked · '+c.tiffin+' tiffins ('+rs(c.tcost)+') · advance '+rs(c.adv)+'</div></div>'
+ });
+ return h
+}
+function statement(w){
+ var c=calc(w.id),L=[];
+ L.push("Worker statement: "+w.name+" (full day ₹"+w.wage+", half day ₹"+w.half+")","");
+ var ev=[];
+ S.days.filter(function(x){return x.w===w.id}).forEach(function(x){ev.push([x.date,fd(x.date)+"  "+(x.att===1?"Full day":x.att===0.5?"Half day":"Absent")+(x.work?" - "+x.work:"")+(tn(x)?" ("+tn(x)+" tiffin)":"")])});
+ S.money.filter(function(x){return x.w===w.id}).forEach(function(x){ev.push([x.date,fd(x.date)+"  "+(x.type==="advance"?"Advance given":"Paid")+" ₹"+x.amt+(x.note?" - "+x.note:"")])});
+ ev.sort(function(a,b){return a[0]<b[0]?-1:1}).forEach(function(e){L.push(e[1])});
+ L.push("","Days worked: "+c.days,"Total earned: ₹"+Math.round(c.earned),"Advance taken: ₹"+c.adv,"Paid: ₹"+c.paid,"Tiffins: "+c.tiffin+" (₹"+Math.round(c.tcost)+(w.deduct?", deducted from balance":", not deducted")+")",(c.bal>=0?"Owner owes: ₹":"Worker owes: ₹")+Math.abs(Math.round(c.bal)));
+ return L.join("\n")
+}
+function plinks(phone,body){var e=encodeURIComponent,d=(phone||"").replace(/\D/g,""),b=body.length>1800?"(Full details are copied. Paste them here.)\n\n"+body.split("\n\n").pop():body;
+ if(d.length===10)d="91"+d;
+ return{w:"https://wa.me/"+d+"?text="+e(b),s:"sms:"+(d?"+"+d:"")+"?&body="+e(b)}}
+function mlinks(sub,body){var b=body.length>1400?"(Full details are copied. Paste them here.)\n\n"+body.split("\n\n").pop():body,e=encodeURIComponent;
+ return{g:"https://mail.google.com/mail/?view=cm&fs=1&to="+e(S.email)+"&su="+e(sub)+"&body="+e(b),m:"mailto:"+e(S.email)+"?subject="+e(sub)+"&body="+e(b)}}
+function detail(w){
+ var c=calc(w.id),ev=[];
+ S.days.forEach(function(x,i){if(x.w===w.id)ev.push({d:x.date,t:"day",i:i,x:x})});
+ S.money.forEach(function(x,i){if(x.w===w.id)ev.push({d:x.date,t:"money",i:i,x:x})});
+ ev.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0});
+ var h='<button class="back" id="back">← All workers</button><h1>'+esc(w.name)+'</h1>'
+ +'<div class="grid"><div class="stat big"><span class="mute">Balance</span><b>'+balHtml(c.bal)+'</b></div>'
+ +'<div class="stat"><span class="mute">Days worked</span><b>'+c.days+'</b></div><div class="stat"><span class="mute">Earned</span><b>'+rs(c.earned)+'</b></div>'
+ +'<div class="stat"><span class="mute">Advance taken</span><b>'+rs(c.adv)+'</b></div><div class="stat"><span class="mute">Paid by owner</span><b>'+rs(c.paid)+'</b></div>'
+ +'<div class="stat"><span class="mute">Tiffins</span><b>'+c.tiffin+'</b></div><div class="stat"><span class="mute">Tiffin cost</span><b>'+rs(c.tcost)+'</b></div><div class="stat"><span class="mute">Full / half day</span><b>'+rs(w.wage)+' / '+rs(w.half)+'</b></div></div><label class="card row" style="margin-top:10px"><input type="checkbox" id="ded" '+(w.deduct?"checked":"")+' style="width:24px;min-height:24px;flex:none"><span class="grow">Deduct tiffin cost from balance</span></label>'
+ +'<h2>Add money</h2><div class="card"><div class="row"><select id="mt" style="width:140px"><option value="advance">Advance</option><option value="payment">Payment</option></select><input id="ma" class="grow" type="number" inputmode="numeric" placeholder="Amount ₹"></div>'
+ +'<div class="row" style="margin-top:8px"><input id="md" type="date" value="'+iso(new Date())+'" style="width:160px"><input id="mn" class="grow" placeholder="Note (optional)"></div>'
+ +'<button class="p" id="addm" style="width:100%;margin-top:8px">Save</button></div>'+(c.bal>0?'<button id="settle" style="width:100%;margin-bottom:10px">Pay full balance '+rs(c.bal)+'</button>':'')
+ +(function(){var l=mlinks("Statement: "+w.name,statement(w));return '<div class="row"><a class="btn p grow" id="mail" target="_blank" rel="noopener" href="'+esc(l.g)+'">Send by Gmail</a><a class="btn grow" id="mail2" target="_blank" rel="noopener" href="'+esc(l.m)+'">Other mail app</a></div><div class="row" style="margin-top:8px"><button class="grow" id="copy">Copy statement</button></div>'+(function(){var q=plinks(w.phone,statement(w));return '<div class="row" style="margin-top:8px"><a class="btn grow" id="wa" target="_blank" rel="noopener" href="'+esc(q.w)+'">WhatsApp worker</a><a class="btn grow" id="sms" target="_blank" rel="noopener" href="'+esc(q.s)+'">SMS worker</a></div>'})()})()
+ +'<div class="note" id="msg">Email goes to: '+(S.email?esc(S.email):"not set (add it in Backup)")+'</div>'
+ +'<h2>Edit worker</h2><div class="card">'+wform("e",w)+'<button class="p" id="savew" style="width:100%;margin-top:8px">Save changes</button></div><h2>History</h2><div class="card">';
+ if(!ev.length)h+='<span class="mute">No entries yet.</span>';
+ ev.forEach(function(e){var x=e.x;
+  if(e.t==="day")h+='<div class="entry"><div class="grow"><b>'+fd(x.date)+'</b> '+(x.att===1?"Full day":x.att===0.5?"Half day":"Absent")+(tn(x)?" · "+tn(x)+" tiffin"+(tn(x)>1?"s":""):"")+'<div class="mute">'+esc(x.work)+'</div></div><span class="amt">+'+rs(pay(x))+'</span><button class="x" data-deld="'+e.i+'">✕</button></div>';
+  else h+='<div class="entry"><div class="grow"><b>'+fd(x.date)+'</b> '+(x.type==="advance"?"Advance":"Paid")+'<div class="mute">'+esc(x.note)+'</div></div><span class="amt">−'+rs(x.amt)+'</span><button class="x" data-delm="'+e.i+'">✕</button></div>'
+ });
+ return h+'</div><button class="x" data-delw="'+w.id+'" style="margin-top:8px">Delete this worker</button>'
+}
+function tdays(){var m={};S.days.forEach(function(x){if(x.date.slice(0,7)===tm&&tn(x)>0){var k=tn(x),o=m[x.date]||(m[x.date]={n:0,c:0,p:[]}),w=W(x.w);o.n+=k;o.c+=k*tpr(x.w,tm);o.p.push((w?w.name:"?")+(k>1?" ×"+k:""))}});return Object.keys(m).sort().map(function(d){return{d:d,n:m[d].n,c:m[d].c,p:m[d].p}})}
+function tday(){var n=0,c=0;S.days.forEach(function(x){if(x.date===date){var k=tn(x);n+=k;c+=k*tpr(x.w,date.slice(0,7))}});return '<div class="stat" style="margin-bottom:10px"><span class="mute">Tiffins on this date (all workers)</span><b>'+n+' tiffins · '+rs(c)+'</b></div>'}
+function tdata(){
+ var rows=[],tc=0,tcost=0;
+ S.workers.forEach(function(w){
+  var n=0,cost=0,ds=[];
+  S.days.filter(function(x){return x.w===w.id&&x.date.slice(0,7)===tm&&tn(x)>0}).sort(function(a,b){return a.date<b.date?-1:1}).forEach(function(x){var k=tn(x);n+=k;cost+=k*tpr(x.w,tm);ds.push(+x.date.slice(8)+(k>1?"×"+k:""))});
+  rows.push({w:w,n:n,cost:cost,ds:ds});tc+=n;tcost+=cost});
+ return{rows:rows,tc:tc,tcost:tcost}
+}
+function tiffin(){
+ var t=tdata(),h='<h1>Tiffin</h1><div class="card"><label class="mute">Month</label><input type="month" id="tmo" value="'+tm+'"></div><div class="card"><label class="mute">Same price for all workers ₹ (this month onward)</label><div class="row"><input id="tall" type="number" inputmode="numeric" class="grow" placeholder="e.g. 50"><button class="p" id="tallb">Apply to all</button></div></div>'
+ +'<div class="grid"><div class="stat"><span class="mute">Total tiffins</span><b>'+t.tc+'</b></div><div class="stat"><span class="mute">Total cost</span><b>'+rs(t.tcost)+'</b></div></div><h2>By worker</h2>';
+ if(!S.workers.length)return h+'<div class="card">Add workers first.</div>';
+ t.rows.forEach(function(r){h+='<div class="card"><div class="row"><b class="grow">'+esc(r.w.name)+'</b><span class="amt">'+r.n+' tiffins · '+rs(r.cost)+'</span></div><div class="row" style="margin:8px 0"><label class="grow mute">Price per tiffin ₹<input class="tpi" data-w="'+r.w.id+'" type="number" inputmode="numeric" value="'+(tpr(r.w.id,tm)||"")+'"></label></div><div class="mute">'+(r.ds.length?"Dates: "+r.ds.join(", "):"No tiffins this month")+'</div></div>'});
+ h+='<h2>Day by day</h2><div class="card">';
+ var dd=tdays();
+ if(!dd.length)h+='<span class="mute">No tiffins this month.</span>';
+ dd.forEach(function(r){h+='<div class="entry"><div class="grow"><b>'+fd(r.d)+'</b><div class="mute">'+esc(r.p.join(", "))+'</div></div><span class="amt">'+r.n+' · '+rs(r.c)+'</span></div>'});
+ h+='</div>';
+ var l=mlinks("Tiffin summary "+tm,tstat());return h+'<div class="row"><a class="btn p grow" id="tmail" target="_blank" rel="noopener" href="'+esc(l.g)+'">Send by Gmail</a><a class="btn grow" id="tmail2" target="_blank" rel="noopener" href="'+esc(l.m)+'">Other mail app</a><a class="btn grow" id="twa" target="_blank" rel="noopener" href="'+esc(plinks("",tstat()).w)+'">WhatsApp</a></div><div class="row" style="margin-top:8px"><button class="grow" id="tcopy">Copy summary</button></div><div class="note" id="tmsg">Dates show the day of the month; ×2 means two tiffins that day. Add tiffins on the Today tab.</div>'
+}
+function tstat(){
+ var t=tdata(),L=["Tiffin summary for "+tm,""];
+ t.rows.forEach(function(r){L.push(r.w.name+": "+r.n+" tiffins, ₹"+Math.round(r.cost)+(r.ds.length?" (days: "+r.ds.join(", ")+")":""))});
+ L.push("","Day by day:");tdays().forEach(function(r){L.push(fd(r.d)+": "+r.n+" tiffins, ₹"+Math.round(r.c))});L.push("","Total: "+t.tc+" tiffins, ₹"+Math.round(t.tcost));return L.join("\n")
+}
+function rdata(){var rows=[],T={d:0,e:0,tn:0,tc:0,a:0,p:0,b:0};
+ S.workers.forEach(function(w){var r={w:w,d:0,e:0,tn:0,tc:0,a:0,p:0,b:calc(w.id).bal};
+  S.days.forEach(function(x){if(x.w===w.id&&x.date.slice(0,7)===tm){var k=tn(x);r.d+=x.att;r.e+=pay(x);r.tn+=k;r.tc+=k*tpr(w.id,tm)}});
+  S.money.forEach(function(x){if(x.w===w.id&&x.date.slice(0,7)===tm){if(x.type==="advance")r.a+=x.amt;else r.p+=x.amt}});
+  for(var k in T)T[k]+=r[k];rows.push(r)});
+ return{rows:rows,T:T}}
+function rtab(){var q=rdata(),L=[["Worker","Days","Earned","Tiffins","Tiffin cost","Advance","Paid","Balance owed"]];q.rows.forEach(function(r){L.push([r.w.name,r.d,r.e,r.tn,r.tc,r.a,r.p,Math.round(r.b)])});var T=q.T;L.push(["Total",T.d,T.e,T.tn,T.tc,T.a,T.p,Math.round(T.b)]);return L}
+function report(){var q=rdata(),T=q.T,h='<h1>Monthly report</h1><div class="card"><label class="mute">Month</label><input type="month" id="rmo" value="'+tm+'"></div>';
+ if(!S.workers.length)return h+'<div class="card">Add workers first.</div>';
+ h+='<div class="card" style="overflow-x:auto"><table><tr><th>Worker</th><th>Days</th><th>Earned</th><th>Tiffin</th><th>Advance</th><th>Paid</th><th>Balance</th></tr>';
+ q.rows.forEach(function(r){h+='<tr><td>'+esc(r.w.name)+'</td><td>'+r.d+'</td><td>'+rs(r.e)+'</td><td>'+r.tn+' · '+rs(r.tc)+'</td><td>'+rs(r.a)+'</td><td>'+rs(r.p)+'</td><td class="'+(r.b>=0?"owed":"ok")+'">'+rs(Math.abs(r.b))+'</td></tr>'});
+ return h+'<tr><th>Total</th><th>'+T.d+'</th><th>'+rs(T.e)+'</th><th>'+T.tn+' · '+rs(T.tc)+'</th><th>'+rs(T.a)+'</th><th>'+rs(T.p)+'</th><th>'+rs(T.b)+'</th></tr></table></div><div class="note">Days, earned, tiffin, advance and paid are for this month. Balance is everything still owed to the worker up to today.</div><div class="row" style="margin-top:10px"><button class="p grow" id="rcsv">Save as Excel (CSV)</button><button class="grow" id="rcopy">Copy report</button></div>'}
+function bnr(){if(!S.days.length&&!S.money.length)return"";var lb=S.lastBackup,n=lb?Math.floor((Date.now()-lb)/864e5):null;if(lb&&n<7)return"";return '<div class="card" style="border-color:var(--gold)"><b>Back up your data</b><div class="mute">'+(lb?"Last backup "+n+" days ago.":"You have not backed up yet.")+'</div><button class="p" id="goback" style="margin-top:8px">Back up now</button></div>'}
+function backup(){
+ return '<h1>Backup & Gmail</h1><div class="card"><label class="mute">Your Gmail (statements are sent to this address)</label><div class="row"><input class="grow" id="em" type="email" placeholder="you@gmail.com" value="'+esc(S.email)+'"><button class="p" id="sem">Save</button></div></div>'
+ +'<div class="card"><b>Back up your data</b><p class="mute">Everything is stored on this phone. Copy the backup and email it to yourself now and then.</p><button class="p" id="fb" style="width:100%">Save backup file</button><button id="cb" style="width:100%;margin-top:8px">Copy backup text</button><label class="mute" style="display:block;margin-top:10px">Restore from a backup file<input type="file" id="rf" accept=".json,.txt"></label><div class="note">Tip: use Add to Home Screen in your browser menu so this opens like an app.</div>'
+ +'<textarea id="rb" rows="4" placeholder="Paste a backup here to restore" style="width:100%;margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px"></textarea><button id="rr" style="width:100%;margin-top:8px">Restore from backup</button><div class="note" id="bm"></div></div>'
+}
+function copy(t,cb){
+ function fb(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");cb(true)}catch(e){cb(false)}a.remove()}
+ try{navigator.clipboard.writeText(t).then(function(){cb(true)},fb)}catch(e){fb()}
+}
+function say(id,t){var n=document.getElementById(id);if(n)n.textContent=t}
+var armed=null;
+function sure(key,t){if(armed===key)return true;armed=key;var o=t.textContent;t.textContent="Tap again to confirm";setTimeout(function(){if(armed===key){armed=null;t.textContent=o}},4000);return false}
+function dl(name,data){try{if(window.Android&&Android.saveFile){Android.saveFile(name,data);return}}catch(e){}
+ try{var u=URL.createObjectURL(new Blob([data])),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){toast("Could not save the file.")}}
+function toast(m){var n=document.createElement("div");n.textContent=m;n.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px;border-radius:10px;text-align:center;z-index:9";document.body.appendChild(n);setTimeout(function(){n.remove()},2600)}
+document.addEventListener("click",function(e){
+ var al=e.target.closest("a.btn");
+ if(al){var full=al.id.charAt(0)!=="t"?statement(W(open)):tstat();copy(full,function(){});say(al.id.charAt(0)==="t"?"tmsg":"msg","Opening your mail. If the text is cut short, the full text is copied: paste it into the email.");return}
+ var t=e.target.closest("button,[data-open]");if(!t)return;
+ var d=t.dataset;
+ if(d.tab){tab=d.tab;open=null;return render()}
+ if(d.open){open=d.open;return render()}
+ if(t.id==="back"){open=null;return render()}
+ if(d.att!==undefined){var cur=getDay(d.w,date),v=parseFloat(d.att);if(cur&&cur.set&&cur.att===v)return setDay(d.w,{set:false,att:0});return setDay(d.w,{set:true,att:v})}
+ if(d.tt){var c=getDay(d.tt,date);return setDay(d.tt,{tiffin:Math.max(0,(c?tn(c):0)+ +d.s),tp:W(d.tt).tp||0})}
+ if(t.id==="addw"||t.id==="savew"){var p=t.id==="addw"?"n":"e",v=rd(p);
+  if(!v)return toast("Enter the worker’s name and full-day wage.");
+  if(p==="n"){v.id=uid();S.workers.push(v)}else{var w0=W(open);for(var k in v)w0[k]=v[k]}
+  save();return render()}
+ if(t.id==="addm"){var amt=parseFloat(document.getElementById("ma").value);if(!(amt>0))return toast("Enter an amount.");
+  S.money.push({w:open,date:document.getElementById("md").value||iso(new Date()),type:document.getElementById("mt").value,amt:amt,note:document.getElementById("mn").value.trim()});save();return render()}
+ if(d.deld!==undefined){if(!sure("d"+d.deld,t))return;armed=null;S.days.splice(+d.deld,1);save();return render()}
+ if(d.delm!==undefined){if(!sure("m"+d.delm,t))return;armed=null;S.money.splice(+d.delm,1);save();return render()}
+ if(d.delw){if(!sure("w"+d.delw,t))return;armed=null;S.days=S.days.filter(function(x){return x.w!==d.delw});S.money=S.money.filter(function(x){return x.w!==d.delw});S.workers=S.workers.filter(function(x){return x.id!==d.delw});save();open=null;return render()}
+ if(t.id==="copy"){return copy(statement(W(open)),function(ok){say("msg",ok?"Statement copied.":"Could not copy.")})}
+ if(t.id==="mail"){var w=W(open);if(!S.email){say("msg","Add your Gmail in the Backup tab first.");return}
+  var url="mailto:"+encodeURIComponent(S.email)+"?subject="+encodeURIComponent("Statement: "+w.name)+"&body="+encodeURIComponent(statement(w));
+  try{window.open(url,"_top")}catch(x){}
+  copy(statement(w),function(){say("msg","Opening your mail app. If nothing opens, the statement is copied: paste it into Gmail.")});return}
+ if(t.id==="goback"){tab="backup";return render()}
+ if(t.id==="allfull"){S.workers.forEach(function(w){var x=getDay(w.id,date);if(x&&x.set)return;if(!x){x={w:w.id,date:date,att:0,pay:0,work:"",tiffin:0,tp:0,set:false};S.days.push(x)}x.set=true;x.att=1;x.pay=w.wage});save();return render()}
+ if(t.id==="settle"){if(!sure("settle",t))return;armed=null;var bal=calc(open).bal;if(bal>0){S.money.push({w:open,date:iso(new Date()),type:"payment",amt:Math.round(bal*100)/100,note:"Full settlement"});save();render()}return}
+ if(t.id==="fb"){S.lastBackup=Date.now();save();return dl("farm-ledger-backup-"+iso(new Date())+".json",JSON.stringify(S))}
+ if(t.id==="rcsv"||t.id==="rcopy"){var L=rtab();if(t.id==="rcopy")return copy(L.map(function(r){return r.join("\t")}).join("\n"),function(ok){toast(ok?"Report copied.":"Could not copy.")});return dl("farm-report-"+tm+".csv","\ufeff"+L.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(",")}).join("\n"))}
+ if(t.id==="tallb"){var pv=parseFloat(document.getElementById("tall").value);if(!(pv>=0))return toast("Enter the tiffin price.");S.tprice[tm]=S.tprice[tm]||{};S.workers.forEach(function(w){S.tprice[tm][w.id]=pv});save();return render()}
+ if(t.id==="tcopy"){return copy(tstat(),function(ok){say("tmsg",ok?"Summary copied.":"Could not copy.")})}
+ if(t.id==="tmail"){if(!S.email){say("tmsg","Add your Gmail in the Backup tab first.");return}
+  var u="mailto:"+encodeURIComponent(S.email)+"?subject="+encodeURIComponent("Tiffin summary "+tm)+"&body="+encodeURIComponent(tstat());
+  try{window.open(u,"_top")}catch(x){}
+  copy(tstat(),function(){say("tmsg","Opening your mail app. If nothing opens, the summary is copied: paste it into Gmail.")});return}
+ if(t.id==="sem"){S.email=document.getElementById("em").value.trim();save();return toast("Saved.")}
+ if(t.id==="cb"){S.lastBackup=Date.now();save();return copy(JSON.stringify(S),function(ok){say("bm",ok?"Backup copied. Paste it into an email or note to yourself.":"Could not copy.")})}
+ if(t.id==="rr"){try{var p=JSON.parse(document.getElementById("rb").value);if(!p.workers)throw 0;if(!sure("restore",t))return;armed=null;S=p;mig();save();say("bm","Restored.")}catch(x){say("bm","That doesn’t look like a valid backup.")}}
+});
+document.addEventListener("change",function(e){
+ var t=e.target;
+ if(t.id==="dt"&&t.value){date=t.value;render()}
+ if(t.id==="tmo"&&t.value){tm=t.value;render()}
+ if(t.id==="rmo"&&t.value){tm=t.value;render()}
+ if(t.id==="rf"&&t.files[0]){var fr=new FileReader();fr.onload=function(){try{var p=JSON.parse(fr.result);if(!p.workers)throw 0;S=p;mig();save();toast("Restored.");render()}catch(x){toast("That doesn’t look like a valid backup.")}};fr.readAsText(t.files[0])}
+ if(t.classList.contains("tpi")){var pv2=parseFloat(t.value)||0;S.tprice[tm]=S.tprice[tm]||{};S.tprice[tm][t.dataset.w]=pv2;save();render()}
+ if(t.id==="ded"){W(open).deduct=t.checked;save();render()}
+ if(t.classList.contains("work")){var x=getDay(t.dataset.w,date);if(!x&&!t.value.trim())return;setDay(t.dataset.w,{work:t.value.trim()})}
+});
+render();
+})();
+</script>
+</body>
+</html>
